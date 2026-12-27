@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay Pricing</title>
+<style>
+  :root { --bg:#eef1fb; --card:#fff; --ink:#17193b; --muted:#5b5f7e; --brand:#4338ca; --gold:#ffc53d; --line:#d9ddf0; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); padding:48px 20px; line-height:1.5; }
+  header { text-align:center; margin-bottom:48px; }
+  h1 { font-size:clamp(1.8rem,5vw,2.8rem); line-height:1.15; letter-spacing:-.02em; margin-bottom:8px; }
+  header p { color:var(--muted); }
+
+  .billing { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:12px; margin-top:24px; font-weight:600; }
+  .switch { width:56px; height:30px; border:0; border-radius:30px; background:#a9aecb; cursor:pointer; position:relative; transition:background .3s; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .3s; }
+  .switch[aria-checked="true"] { background:var(--brand); }
+  .switch[aria-checked="true"]::after { transform:translateX(26px); }
+  .save { background:var(--gold); border-radius:20px; padding:2px 10px; font-size:.8rem; }
+
+  .plans { display:grid; grid-template-columns:1fr; gap:24px; max-width:420px; margin:auto; }
+  .card { position:relative; overflow:hidden; display:flex; flex-direction:column; background:var(--card); border:2px solid var(--line); border-radius:18px; padding:36px 28px 28px; transition:transform .3s, box-shadow .3s, border-color .3s; }
+  .card:hover, .card:focus-within { transform:translateY(-10px); border-color:var(--brand); box-shadow:0 20px 40px rgba(67,56,202,.2); }
+  .popular { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .ribbon { position:absolute; top:22px; right:-44px; width:160px; transform:rotate(45deg); text-align:center; font-size:.75rem; font-weight:700; padding:4px 0; background:var(--gold); color:var(--ink); }
+  .best .ribbon { background:var(--ink); color:#fff; }
+
+  h2 { font-size:1.3rem; }
+  .desc { color:var(--muted); font-size:.95rem; min-height:3em; padding-right:24px; }
+  .price { margin-top:16px; font-size:3rem; font-weight:800; }
+  .price small { font-size:1rem; font-weight:500; }
+  .amount { display:inline-block; transition:opacity .15s, transform .15s; }
+  .amount.changing { opacity:0; transform:translateY(-8px); }
+  .note { font-size:.85rem; color:var(--muted); min-height:1.5em; }
+  ul { list-style:none; margin:24px 0; flex:1; }
+  li { padding:6px 0; }
+  li::before { content:"✓"; font-weight:800; margin-right:10px; }
+  .cta { font:inherit; font-weight:700; padding:12px; border-radius:10px; border:2px solid var(--brand); background:transparent; color:var(--brand); cursor:pointer; transition:transform .2s, background .2s, color .2s; }
+  .cta:hover { transform:scale(1.04); background:var(--brand); color:#fff; }
+  .popular .desc, .popular .note { color:#d8d6ff; }
+  .popular .cta { background:#fff; border-color:#fff; }
+  .popular .cta:hover { background:var(--gold); border-color:var(--gold); color:var(--ink); }
+  button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+  #status { text-align:center; margin-top:32px; font-weight:600; min-height:1.5em; }
+  .card { min-width:0; overflow-wrap:anywhere; }
+  .builder { max-width:420px; margin:48px auto 0; background:var(--card); border-radius:18px; padding:clamp(20px,4vw,32px); display:grid; gap:16px; }
+  .builder label { display:grid; gap:4px; font-weight:600; }
+  .builder input:not([type=checkbox]) { font:inherit; width:100%; min-width:0; padding:10px; border:2px solid var(--line); border-radius:8px; }
+  .builder fieldset { border:0; display:flex; flex-wrap:wrap; gap:8px 20px; }
+  .builder fieldset label { display:flex; align-items:center; gap:8px; font-weight:400; min-height:32px; }
+  .custom { border-style:dashed; border-color:var(--brand); }
+  @media (min-width:600px) { .plans, .builder { max-width:640px; } .plans { grid-template-columns:repeat(2,minmax(0,1fr)); } .builder { grid-template-columns:1fr 1fr; } .builder h2, .builder fieldset, .builder .cta { grid-column:1/-1; } }
+  @media (min-width:900px) { .plans, .builder { max-width:960px; } .plans { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:400px) { body { padding:32px 12px; } .card { padding:32px 20px 20px; } }
+  .delete { font:inherit; margin-top:12px; padding:10px; border:0; background:none; color:#b42318; text-decoration:underline; cursor:pointer; }
+  .popular .delete { color:#fff; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Plans for every support team</h1>
+  <p>Answer customers from one shared inbox.</p>
+  <div class="billing">
+    <span>Monthly</span>
+    <button class="switch" id="toggle" role="switch" aria-checked="false" aria-label="Yearly billing"></button>
+    <span>Yearly</span>
+    <span class="save">Save 20%</span>
+  </div>
+</header>
+
+<main class="plans">
+  <article class="card">
+    <h2>Starter</h2>
+    <p class="desc">For freelancers and tiny teams.</p>
+    <p class="price"><span class="amount" data-monthly="15" data-yearly="12">$15</span> <small>/month</small></p>
+    <p class="note"></p>
+    <ul><li>1 shared inbox</li><li>Up to 3 users</li><li>Email support</li></ul>
+    <button class="cta">Choose Starter</button>
+    <button class="delete" type="button">Delete card</button>
+  </article>
+
+  <article class="card popular">
+    <span class="ribbon">Popular</span>
+    <h2>Team</h2>
+    <p class="desc">For growing support teams.</p>
+    <p class="price"><span class="amount" data-monthly="30" data-yearly="24">$30</span> <small>/month</small></p>
+    <p class="note"></p>
+    <ul><li>5 shared inboxes</li><li>Up to 15 users</li><li>Automated replies</li><li>Reports</li></ul>
+    <button class="cta">Choose Team</button>
+    <button class="delete" type="button">Delete card</button>
+  </article>
+
+  <article class="card best">
+    <span class="ribbon">Best Value</span>
+    <h2>Business</h2>
+    <p class="desc">For companies handling high volume.</p>
+    <p class="price"><span class="amount" data-monthly="60" data-yearly="48">$60</span> <small>/month</small></p>
+    <p class="note"></p>
+    <ul><li>Unlimited inboxes</li><li>Unlimited users</li><li>Advanced analytics</li><li>Priority support</li></ul>
+    <button class="cta">Choose Business</button>
+    <button class="delete" type="button">Delete card</button>
+  </article>
+</main>
+<form class="builder" id="builder">
+  <h2>Build your own plan</h2>
+  <label>Plan name <input id="name" maxlength="24" placeholder="My plan"></label>
+  <label>Users <input id="users" type="number" min="1" max="500" value="5" required></label>
+  <label>Shared inboxes <input id="inboxes" type="number" min="1" max="50" value="2" required></label>
+  <fieldset>
+    <legend>Extras (price per month)</legend>
+    <label><input type="checkbox" value="10" data-label="Automated replies"> Automated replies +$10</label>
+    <label><input type="checkbox" value="12" data-label="Advanced analytics"> Advanced analytics +$12</label>
+    <label><input type="checkbox" value="15" data-label="Priority support"> Priority support +$15</label>
+  </fieldset>
+  <button class="cta">Create my card</button>
+</form>
+<p id="status" aria-live="polite"></p>
+
+<script>
+  const toggle = document.getElementById('toggle');
+  const plans = document.querySelector('.plans');
+  const status = document.getElementById('status');
+  let yearly = false;
+
+  function update() {
+    document.querySelectorAll('.card').forEach(card => {
+      const amount = card.querySelector('.amount');
+      const { monthly, yearly: discounted } = amount.dataset;
+      amount.classList.add('changing');
+      setTimeout(() => {
+        amount.textContent = '$' + (yearly ? discounted : monthly);
+        amount.classList.remove('changing');
+      }, 150);
+      card.querySelector('.note').textContent = yearly
+        ? `$${discounted * 12} billed yearly, you save $${(monthly - discounted) * 12}`
+        : 'Billed monthly';
+    });
+    status.textContent = '';
+  }
+
+  toggle.addEventListener('click', () => {
+    yearly = !yearly;
+    toggle.setAttribute('aria-checked', yearly);
+    update();
+  });
+
+  plans.addEventListener('click', e => {
+    if (e.target.matches('.delete')) {
+      e.target.closest('.card').remove();
+      status.textContent = 'Card deleted. Refresh the page to restore the three standard plans.';
+      document.getElementById('name').focus();
+      return;
+    }
+    if (!e.target.matches('.cta')) return;
+    const name = e.target.closest('.card').querySelector('h2').textContent;
+    status.textContent = `You selected ${name} (${yearly ? 'yearly' : 'monthly'} billing).`;
+  });
+
+  document.getElementById('builder').addEventListener('submit', e => {
+    e.preventDefault();
+    const value = id => document.getElementById(id).value;
+    const users = Number(value('users')), inboxes = Number(value('inboxes'));
+    const extras = [...e.target.querySelectorAll('input:checked')];
+    const monthly = 10 + users * 2 + inboxes * 4 + extras.reduce((sum, x) => sum + Number(x.value), 0);
+
+    const card = document.createElement('article');
+    card.className = 'card custom';
+    card.innerHTML = `<span class="ribbon">Yours</span><h2></h2>
+      <p class="desc">Built from your requirements.</p>
+      <p class="price"><span class="amount"></span> <small>/month</small></p>
+      <p class="note"></p><ul></ul><button class="cta">Choose this plan</button><button class="delete" type="button">Delete card</button>`;
+    card.querySelector('h2').textContent = value('name').trim() || 'My plan';
+    Object.assign(card.querySelector('.amount').dataset, { monthly, yearly: Math.round(monthly * 0.8) });
+    [`Users: ${users}`, `Shared inboxes: ${inboxes}`, ...extras.map(x => x.dataset.label)].forEach(text => {
+      card.querySelector('ul').appendChild(document.createElement('li')).textContent = text;
+    });
+
+    document.querySelector('.custom')?.remove();
+    plans.appendChild(card);
+    update();
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  update();
+</script>
+</body>
+</html>
